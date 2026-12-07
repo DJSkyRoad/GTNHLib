@@ -6,6 +6,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 // Direct parity coming from vanilla 26.3
 @SideOnly(Side.CLIENT)
 public class CubeDeformation {
+
     public static final CubeDeformation NONE = new CubeDeformation(0.0F);
     final float growX;
     final float growY;
