@@ -1,11 +1,13 @@
 package com.gtnewhorizon.gtnhlib.client.model.geom.builders;
 
+import com.github.bsideup.jabel.Desugar;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 // Direct parity coming from vanilla 26.3
 @SideOnly(Side.CLIENT)
-public record UVPair(float u, float v) {
+public @Desugar record UVPair(float u, float v) {
 
     @Override
     public String toString() {

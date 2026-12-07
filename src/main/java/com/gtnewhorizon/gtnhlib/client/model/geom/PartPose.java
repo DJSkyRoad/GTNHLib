@@ -1,12 +1,14 @@
 package com.gtnewhorizon.gtnhlib.client.model.geom;
 
+import com.github.bsideup.jabel.Desugar;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 // Direct parity coming from vanilla 26.3
 @SideOnly(Side.CLIENT)
-public record PartPose(float x, float y, float z, float xRot, float yRot, float zRot, float xScale, float yScale,
-        float zScale) {
+public @Desugar record PartPose(float x, float y, float z, float xRot, float yRot, float zRot, float xScale,
+        float yScale, float zScale) {
 
     public static final PartPose ZERO = offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
 
