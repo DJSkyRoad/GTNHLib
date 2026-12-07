@@ -1,0 +1,18 @@
+package com.gtnewhorizon.gtnhlib.client.model.geom.builders;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
+@FunctionalInterface
+@SideOnly(Side.CLIENT)
+public interface MeshTransformer {
+
+    MeshTransformer IDENTITY = mesh -> mesh;
+
+    static MeshTransformer scaling(float factor) {
+        float yOffset = 24.016F * (1.0F - factor);
+        return mesh -> mesh.transformed(pose -> pose.scaled(factor).translated(0.0F, yOffset, 0.0F));
+    }
+
+    MeshDefinition apply(MeshDefinition mesh);
+}
