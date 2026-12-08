@@ -8,6 +8,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import com.gtnewhorizon.gtnhlib.client.model.geom.ModelPart;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -37,22 +39,22 @@ public final class CubeDefinition {
         this.visibleFaces = visibleFaces;
     }
 
-    // public ModelPart.Cube bake(int texScaleX, int texScaleY) {
-    // return new ModelPart.Cube(
-    // (int) this.texCoord.u(),
-    // (int) this.texCoord.v(),
-    // this.origin.x(),
-    // this.origin.y(),
-    // this.origin.z(),
-    // this.dimensions.x(),
-    // this.dimensions.y(),
-    // this.dimensions.z(),
-    // this.grow.growX,
-    // this.grow.growY,
-    // this.grow.growZ,
-    // this.mirror,
-    // texScaleX * this.texScale.u(),
-    // texScaleY * this.texScale.v(),
-    // this.visibleFaces);
-    // }
+    public ModelPart.Cube bake(int texScaleX, int texScaleY) {
+        return new ModelPart.Cube(
+                (int) this.texCoord.u(),
+                (int) this.texCoord.v(),
+                this.origin.x(),
+                this.origin.y(),
+                this.origin.z(),
+                this.dimensions.x(),
+                this.dimensions.y(),
+                this.dimensions.z(),
+                this.grow.growX,
+                this.grow.growY,
+                this.grow.growZ,
+                this.mirror,
+                texScaleX * this.texScale.u(),
+                texScaleY * this.texScale.v(),
+                this.visibleFaces);
+    }
 }

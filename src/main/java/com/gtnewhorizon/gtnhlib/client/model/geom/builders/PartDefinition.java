@@ -4,12 +4,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import com.google.common.collect.Maps;
+import com.gtnewhorizon.gtnhlib.client.model.geom.ModelPart;
 import com.gtnewhorizon.gtnhlib.client.model.geom.PartPose;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 
 @SideOnly(Side.CLIENT)
 public class PartDefinition {
@@ -76,19 +79,20 @@ public class PartDefinition {
         }
     }
 
-    // public ModelPart bake(int texScaleX, int texScaleY) {
-    // Object2ObjectArrayMap<String, ModelPart> bakedChildren = this.children
-    // .entrySet()
-    // .stream()
-    // .collect(Collectors.toMap(Map.Entry::getKey, e -> ((PartDefinition)e.getValue()).bake(texScaleX, texScaleY), (a,
-    // b) -> a, Object2ObjectArrayMap::new));
-    // List<ModelPart.Cube> bakedCubes = this.cubes.stream().map(definition -> definition.bake(texScaleX,
-    // texScaleY)).toList();
-    // ModelPart result = new ModelPart(bakedCubes, bakedChildren);
-    // result.setInitialPose(this.partPose);
-    // result.loadPose(this.partPose);
-    // return result;
-    // }
+    public ModelPart bake(int texScaleX, int texScaleY) {
+        Object2ObjectArrayMap<String, ModelPart> bakedChildren = this.children.entrySet().stream().collect(
+                Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> ((PartDefinition) e.getValue()).bake(texScaleX, texScaleY),
+                        (a, b) -> a,
+                        Object2ObjectArrayMap::new));
+        List<ModelPart.Cube> bakedCubes = this.cubes.stream().map(definition -> definition.bake(texScaleX, texScaleY))
+                .collect(Collectors.toList());
+        ModelPart result = new ModelPart(bakedCubes, bakedChildren);
+        result.setInitialPose(this.partPose);
+        result.loadPose(this.partPose);
+        return result;
+    }
 
     public PartDefinition getChild(String name) {
         return this.children.get(name);
