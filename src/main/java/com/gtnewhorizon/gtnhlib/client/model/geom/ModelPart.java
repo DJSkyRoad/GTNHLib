@@ -4,10 +4,16 @@ import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
+import net.minecraft.client.renderer.GLAllocation;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.jetbrains.annotations.Nullable;
-import org.joml.*;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.lwjgl.opengl.GL11;
 
 import com.github.bsideup.jabel.Desugar;
 
@@ -33,6 +39,8 @@ public final class ModelPart {
     private final List<Cube> cubes;
     private final Map<String, ModelPart> children;
     private PartPose initialPose = PartPose.ZERO;
+    private boolean compiled;
+    private int displayList;
 
     public ModelPart(List<ModelPart.Cube> cubes, Map<String, ModelPart> children) {
         this.cubes = cubes;
@@ -92,27 +100,23 @@ public final class ModelPart {
         this.zRot = zRot;
     }
 
-    // public void render(PoseStack poseStack, VertexConsumer buffer, int lightCoords, int overlayCoords) {
-    // this.render(poseStack, buffer, lightCoords, overlayCoords, -1);
-    // }
+    public void render() {
+        if (this.visible) {
+            if (!this.cubes.isEmpty() || !this.children.isEmpty()) {
+                GL11.glPushMatrix();
+                this.translateAndRotate();
+                if (!this.skipDraw && !this.cubes.isEmpty()) {
+                    this.compile();
+                }
 
-    // public void render(PoseStack poseStack, VertexConsumer buffer, int lightCoords, int overlayCoords, int color) {
-    // if (this.visible) {
-    // if (!this.cubes.isEmpty() || !this.children.isEmpty()) {
-    // poseStack.pushPose();
-    // this.translateAndRotate(poseStack);
-    // if (!this.skipDraw) {
-    // this.compile(poseStack.last(), buffer, lightCoords, overlayCoords, color);
-    // }
-    //
-    // for (ModelPart child : this.children.values()) {
-    // child.render(poseStack, buffer, lightCoords, overlayCoords, color);
-    // }
-    //
-    // poseStack.popPose();
-    // }
-    // }
-    // }
+                for (ModelPart child : this.children.values()) {
+                    child.render();
+                }
+
+                GL11.glPopMatrix();
+            }
+        }
+    }
 
     public void rotateBy(Quaternionf rotation) {
         Matrix3f oldRotation = new Matrix3f().rotationZYX(this.zRot, this.yRot, this.xRot);
@@ -155,23 +159,39 @@ public final class ModelPart {
     // }
     // }
 
-    // public void translateAndRotate(PoseStack poseStack) {
-    // poseStack.translate(this.x / 16.0F, this.y / 16.0F, this.z / 16.0F);
-    // if (this.xRot != 0.0F || this.yRot != 0.0F || this.zRot != 0.0F) {
-    // poseStack.rotate(new Quaternionf().rotationZYX(this.zRot, this.yRot, this.xRot));
-    // }
-    //
-    // if (this.xScale != 1.0F || this.yScale != 1.0F || this.zScale != 1.0F) {
-    // poseStack.scale(this.xScale, this.yScale, this.zScale);
-    // }
-    // }
-    //
-    // private void compile(PoseStack.Pose pose, VertexConsumer builder, int lightCoords, int overlayCoords, int color)
-    // {
-    // for (ModelPart.Cube cube : this.cubes) {
-    // cube.compile(pose, builder, lightCoords, overlayCoords, color);
-    // }
-    // }
+    public void translateAndRotate() {
+        GL11.glTranslatef(this.x / 16.0F, this.y / 16.0F, this.z / 16.0F);
+        if (this.zRot != 0.0F) {
+            GL11.glRotatef(this.zRot * (180F / (float) Math.PI), 0.0F, 0.0F, 1.0F);
+        }
+        if (this.yRot != 0.0F) {
+            GL11.glRotatef(this.yRot * (180F / (float) Math.PI), 0.0F, 1.0F, 0.0F);
+        }
+
+        if (this.xRot != 0.0F) {
+            GL11.glRotatef(this.xRot * (180F / (float) Math.PI), 1.0F, 0.0F, 0.0F);
+        }
+
+        if (this.xScale != 1.0F || this.yScale != 1.0F || this.zScale != 1.0F) {
+            GL11.glScalef(this.xScale, this.yScale, this.zScale);
+        }
+    }
+
+    private void compile() {
+        if (!this.compiled) {
+            this.displayList = GLAllocation.generateDisplayLists(1);
+            GL11.glNewList(this.displayList, GL11.GL_COMPILE);
+            Tessellator tessellator = Tessellator.instance;
+            tessellator.startDrawingQuads();
+            for (ModelPart.Cube cube : this.cubes) {
+                cube.compile(Tessellator.instance);
+            }
+            tessellator.draw();
+            GL11.glEndList();
+            this.compiled = true;
+        }
+        GL11.glCallList(this.displayList);
+    }
 
     // public ModelPart.Cube getRandomCube(RandomSource random) {
     // return Util.getRandom(this.cubes, random);
@@ -355,27 +375,25 @@ public final class ModelPart {
             }
         }
 
-        // public void compile(PoseStack.Pose pose, VertexConsumer builder, int lightCoords, int overlayCoords, int
-        // color) {
-        // Matrix4f matrix = pose.pose();
-        // Vector3f scratchVector = new Vector3f();
-        //
-        // for (ModelPart.Polygon polygon : this.polygons) {
-        // Vector3f normal = pose.transformNormal(polygon.normal, scratchVector);
-        // float nx = normal.x();
-        // float ny = normal.y();
-        // float nz = normal.z();
-        //
-        // for (ModelPart.Vertex vertex : polygon.vertices) {
-        // float x = vertex.worldX();
-        // float y = vertex.worldY();
-        // float z = vertex.worldZ();
-        // Vector3f pos = matrix.transformPosition(x, y, z, scratchVector);
-        // builder.addVertex(pos.x(), pos.y(), pos.z(), color, vertex.u, vertex.v, overlayCoords, lightCoords, nx, ny,
-        // nz);
-        // }
-        // }
-        // }
+        public void compile(Tessellator tessellator) {
+            Vector3f scratchVector = new Vector3f();
+
+            for (ModelPart.Polygon polygon : this.polygons) {
+                Vector3fc normal = polygon.normal;
+                float nx = normal.x();
+                float ny = normal.y();
+                float nz = normal.z();
+
+                tessellator.setNormal(nx, ny, nz);
+
+                for (ModelPart.Vertex vertex : polygon.vertices) {
+                    float x = vertex.worldX();
+                    float y = vertex.worldY();
+                    float z = vertex.worldZ();
+                    tessellator.addVertexWithUV(x, y, z, vertex.u, vertex.v);
+                }
+            }
+        }
     }
 
     private static Vector3f getVectorDirection(ForgeDirection direction) {
