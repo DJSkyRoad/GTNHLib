@@ -3,9 +3,10 @@ package com.gtnewhorizon.gtnhlib.entity.ai.behavior;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.WorldServer;
 
+import com.gtnewhorizon.gtnhlib.entity.ai.BrainHolder;
 import com.gtnewhorizon.gtnhlib.entity.ai.behavior.declarative.Trigger;
 
-public abstract class OneShot<E extends EntityLivingBase> implements BehaviorControl<E>, Trigger<E> {
+public abstract class OneShot<E extends EntityLivingBase & BrainHolder> implements BehaviorControl<E>, Trigger<E> {
 
     private Behavior.Status status = Behavior.Status.STOPPED;
 

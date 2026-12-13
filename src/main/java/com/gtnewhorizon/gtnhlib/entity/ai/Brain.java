@@ -6,6 +6,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.WorldServer;
 
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
@@ -27,7 +28,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class Brain<E extends EntityLivingBase> {
+public class Brain<E extends EntityLivingBase & BrainHolder> {
 
     private static final int SCHEDULE_UPDATE_DELAY = 20;
     private final Map<MemoryModuleType<?>, MemorySlot<?>> memories = Maps.newHashMap();
@@ -42,19 +43,19 @@ public class Brain<E extends EntityLivingBase> {
     private Activity defaultActivity = Activity.IDLE;
     private long lastScheduleUpdate = -9999L;
 
-    public static <E extends EntityLivingBase> Brain.Provider<E> provider(
+    public static <E extends EntityLivingBase & BrainHolder> Brain.Provider<E> provider(
             Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes) {
         return new Brain.Provider<>(ImmutableList.of(), sensorTypes, var0 -> List.of());
     }
 
-    public static <E extends EntityLivingBase> Brain.Provider<E> provider(
+    public static <E extends EntityLivingBase & BrainHolder> Brain.Provider<E> provider(
             Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes,
             Brain.ActivitySupplier<E> activities) {
         return new Brain.Provider<>(ImmutableList.of(), sensorTypes, activities);
     }
 
     @Deprecated
-    public static <E extends EntityLivingBase> Brain.Provider<E> provider(
+    public static <E extends EntityLivingBase & BrainHolder> Brain.Provider<E> provider(
             Collection<? extends MemoryModuleType<?>> memoryTypes,
             Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes,
             Brain.ActivitySupplier<E> activities) {
@@ -251,14 +252,10 @@ public class Brain<E extends EntityLivingBase> {
         this.coreActivities = activities;
     }
 
-    @Deprecated
-    @VisibleForDebug
     public Set<Activity> getActiveActivities() {
         return this.activeActivities;
     }
 
-    @Deprecated
-    @VisibleForDebug
     public List<BehaviorControl<? super E>> getRunningBehaviors() {
         List<BehaviorControl<? super E>> runningBehaviours = new ObjectArrayList<>();
 
@@ -320,7 +317,8 @@ public class Brain<E extends EntityLivingBase> {
         }
     }
 
-    public void updateActivityFromSchedule(EnvironmentAttributeSystem environmentAttributes, long gameTime, Vec3 pos) {
+    public void updateActivityFromSchedule(EnvironmentAttributeSystem environmentAttributes, long gameTime,
+            Vector3f pos) {
         if (gameTime - this.lastScheduleUpdate > 20L) {
             this.lastScheduleUpdate = gameTime;
             Activity scheduledActivity = this.schedule != null ? environmentAttributes.getValue(this.schedule, pos)
@@ -374,14 +372,14 @@ public class Brain<E extends EntityLivingBase> {
         return this.activeActivities.contains(activity);
     }
 
-    public void tick(ServerLevel level, E body) {
+    public void tick(WorldServer level, E body) {
         this.forgetOutdatedMemories();
         this.tickSensors(level, body);
         this.startEachNonRunningBehavior(level, body);
         this.tickEachRunningBehavior(level, body);
     }
 
-    private void tickSensors(ServerLevel level, E body) {
+    private void tickSensors(WorldServer level, E body) {
         for (Sensor<? super E> sensor : this.sensors.values()) {
             sensor.tick(level, body);
         }
@@ -391,7 +389,7 @@ public class Brain<E extends EntityLivingBase> {
         this.memories.values().forEach(MemorySlot::tick);
     }
 
-    public void stopAll(ServerLevel level, E body) {
+    public void stopAll(WorldServer level, E body) {
         long timestamp = body.level().getGameTime();
 
         for (BehaviorControl<? super E> behavior : this.getRunningBehaviors()) {
@@ -400,7 +398,7 @@ public class Brain<E extends EntityLivingBase> {
     }
 
     private void startEachNonRunningBehavior(WorldServer level, E body) {
-        long time = level.getGameTime();
+        long time = level.getTotalWorldTime();
 
         for (Map<Activity, Set<BehaviorControl<? super E>>> behavioursByActivities : this.availableBehaviorsByPriority
                 .values()) {
@@ -451,7 +449,7 @@ public class Brain<E extends EntityLivingBase> {
     }
 
     @FunctionalInterface
-    public interface ActivitySupplier<E extends LivingEntity> {
+    public interface ActivitySupplier<E extends EntityLivingBase> {
 
         List<ActivityData<E>> createActivities(E body);
     }
@@ -464,7 +462,7 @@ public class Brain<E extends EntityLivingBase> {
                         .apply(i, Brain.Packed::new));
     }
 
-    public static final class Provider<E extends LivingEntity> {
+    public static final class Provider<E extends EntityLivingBase & BrainHolder> {
 
         private final Collection<? extends MemoryModuleType<?>> memoryTypes;
         private final Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes;

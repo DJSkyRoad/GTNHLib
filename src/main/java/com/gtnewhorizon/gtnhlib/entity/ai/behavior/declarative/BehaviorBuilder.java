@@ -11,6 +11,7 @@ import net.minecraft.world.WorldServer;
 import org.jetbrains.annotations.Nullable;
 
 import com.gtnewhorizon.gtnhlib.entity.ai.Brain;
+import com.gtnewhorizon.gtnhlib.entity.ai.BrainHolder;
 import com.gtnewhorizon.gtnhlib.entity.ai.behavior.OneShot;
 import com.gtnewhorizon.gtnhlib.entity.ai.memory.MemoryModuleType;
 import com.mojang.datafixers.kinds.*;
@@ -26,11 +27,11 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
         return (BehaviorBuilder<E, M>) box;
     }
 
-    public static <E extends EntityLivingBase> BehaviorBuilder.Instance<E> instance() {
+    public static <E extends EntityLivingBase & BrainHolder> BehaviorBuilder.Instance<E> instance() {
         return new BehaviorBuilder.Instance<>();
     }
 
-    public static <E extends EntityLivingBase> OneShot<E> create(
+    public static <E extends EntityLivingBase & BrainHolder> OneShot<E> create(
             Function<Instance<E>, ? extends App<Mu<E>, Trigger<E>>> builder) {
         final BehaviorBuilder.TriggerWithResult<E, Trigger<E>> resolvedBuilder = get(
                 (App<BehaviorBuilder.Mu<E>, Trigger<E>>) builder.apply(instance()));
@@ -59,7 +60,7 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
         };
     }
 
-    public static <E extends EntityLivingBase> OneShot<E> sequence(Trigger<? super E> first,
+    public static <E extends EntityLivingBase & BrainHolder> OneShot<E> sequence(Trigger<? super E> first,
             OneShot<? super E> second) {
         final OneShot<E> wrapped = create(i -> i.group(i.ifTriggered(first)).apply(i, var1x -> second::trigger));
         return new OneShot<E>() {
@@ -89,16 +90,17 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
         };
     }
 
-    public static <E extends EntityLivingBase> OneShot<E> triggerIf(Predicate<E> predicate,
+    public static <E extends EntityLivingBase & BrainHolder> OneShot<E> triggerIf(Predicate<E> predicate,
             OneShot<? super E> behavior) {
         return sequence(triggerIf(predicate), behavior);
     }
 
-    public static <E extends EntityLivingBase> OneShot<E> triggerIf(Predicate<E> predicate) {
+    public static <E extends EntityLivingBase & BrainHolder> OneShot<E> triggerIf(Predicate<E> predicate) {
         return create(i -> i.point((level, body, timestamp) -> predicate.test(body)));
     }
 
-    public static <E extends EntityLivingBase> OneShot<E> triggerIf(BiPredicate<ServerLevel, E> predicate) {
+    public static <E extends EntityLivingBase & BrainHolder> OneShot<E> triggerIf(
+            BiPredicate<WorldServer, E> predicate) {
         return create(i -> i.point((level, body, timestamp) -> predicate.test(level, body)));
     }
 
@@ -148,7 +150,8 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
         }
     }
 
-    public static final class Instance<E extends EntityLivingBase> implements Applicative<Mu<E>, Instance.Mu<E>> {
+    public static final class Instance<E extends EntityLivingBase & BrainHolder>
+            implements Applicative<Mu<E>, Instance.Mu<E>> {
 
         public <Value> Optional<Value> tryGet(MemoryAccessor<OptionalBox.Mu, Value> box) {
             return OptionalBox.unbox(box.value());
@@ -230,7 +233,7 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
             return BehaviorBuilder.create(new BehaviorBuilder.TriggerWithResult<E, R>() {
 
                 @Override
-                public R tryTrigger(ServerLevel level, E body, long timestamp) {
+                public R tryTrigger(WorldServer level, E body, long timestamp) {
                     T t = tTrigger.tryTrigger(level, body, timestamp);
                     return (R) (t == null ? null : func.apply(t));
                 }
@@ -428,7 +431,7 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
     public static final class Mu<E extends EntityLivingBase> implements K1 {
     }
 
-    private static final class PureMemory<E extends EntityLivingBase, F extends K1, Value>
+    private static final class PureMemory<E extends EntityLivingBase & BrainHolder, F extends K1, Value>
             extends BehaviorBuilder<E, MemoryAccessor<F, Value>> {
 
         private PureMemory(MemoryCondition<F, Value> condition) {
@@ -468,7 +471,8 @@ public class BehaviorBuilder<E extends EntityLivingBase, M> implements App<Behav
         String debugString();
     }
 
-    private static final class TriggerWrapper<E extends EntityLivingBase> extends BehaviorBuilder<E, Unit> {
+    private static final class TriggerWrapper<E extends EntityLivingBase & BrainHolder>
+            extends BehaviorBuilder<E, Unit> {
 
         private TriggerWrapper(Trigger<? super E> dependentTrigger) {
             super(new BehaviorBuilder.TriggerWithResult<E, Unit>() {

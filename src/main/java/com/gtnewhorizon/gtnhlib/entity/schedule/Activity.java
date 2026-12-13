@@ -1,5 +1,8 @@
 package com.gtnewhorizon.gtnhlib.entity.schedule;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public class Activity {
 
     public static final Activity CORE = register("core");
@@ -31,6 +34,8 @@ public class Activity {
     private final String name;
     private final int hashCode;
 
+    private static final Map<String, Activity> REGISTRY = new LinkedHashMap<>();
+
     public Activity(String name) {
         this.name = name;
         this.hashCode = name.hashCode();
@@ -41,7 +46,11 @@ public class Activity {
     }
 
     private static Activity register(String name) {
-        return Registry.register(BuiltInRegistries.ACTIVITY, name, new Activity(name));
+        Activity activity = new Activity(name);
+        if (REGISTRY.putIfAbsent(name, activity) != null) {
+            throw new IllegalArgumentException("Duplicate: " + name);
+        }
+        return activity;
     }
 
     @Override

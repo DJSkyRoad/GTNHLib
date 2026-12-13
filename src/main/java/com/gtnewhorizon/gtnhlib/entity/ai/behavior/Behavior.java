@@ -6,10 +6,11 @@ import java.util.Set;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.WorldServer;
 
+import com.gtnewhorizon.gtnhlib.entity.ai.BrainHolder;
 import com.gtnewhorizon.gtnhlib.entity.ai.memory.MemoryModuleType;
 import com.gtnewhorizon.gtnhlib.entity.ai.memory.MemoryStatus;
 
-public abstract class Behavior<E extends EntityLivingBase> implements BehaviorControl<E> {
+public abstract class Behavior<E extends EntityLivingBase & BrainHolder> implements BehaviorControl<E> {
 
     public static final int DEFAULT_DURATION = 60;
     protected final Map<MemoryModuleType<?>, MemoryStatus> entryCondition;

@@ -1,4 +1,67 @@
 package com.gtnewhorizon.gtnhlib.entity.ai.behavior.declarative;
 
-public class MemoryCondition {
+import java.util.Optional;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.gtnewhorizon.gtnhlib.entity.ai.Brain;
+import com.gtnewhorizon.gtnhlib.entity.ai.memory.MemoryModuleType;
+import com.gtnewhorizon.gtnhlib.entity.ai.memory.MemoryStatus;
+import com.mojang.datafixers.kinds.Const;
+import com.mojang.datafixers.kinds.IdF;
+import com.mojang.datafixers.kinds.K1;
+import com.mojang.datafixers.kinds.OptionalBox;
+import com.mojang.datafixers.util.Unit;
+
+public interface MemoryCondition<F extends K1, Value> {
+
+    MemoryModuleType<Value> memory();
+
+    MemoryStatus condition();
+
+    @Nullable
+    MemoryAccessor<F, Value> createAccessor(Brain<?> brain, final Optional<Value> value);
+
+    record Absent<Value> (MemoryModuleType<Value> memory) implements MemoryCondition<Const.Mu<Unit>, Value> {
+
+        @Override
+        public MemoryStatus condition() {
+            return MemoryStatus.VALUE_ABSENT;
+        }
+
+        @Override
+        public MemoryAccessor<Const.Mu<Unit>, Value> createAccessor(Brain<?> brain, Optional<Value> value) {
+            return value.isPresent() ? null : new MemoryAccessor<>(brain, this.memory, Const.create(Unit.INSTANCE));
+        }
+    }
+
+    record Present<Value> (MemoryModuleType<Value> memory)
+            implements MemoryCondition<com.mojang.datafixers.kinds.IdF.Mu, Value> {
+
+        @Override
+        public MemoryStatus condition() {
+            return MemoryStatus.VALUE_PRESENT;
+        }
+
+        @Override
+        public MemoryAccessor<com.mojang.datafixers.kinds.IdF.Mu, Value> createAccessor(Brain<?> brain,
+                Optional<Value> value) {
+            return value.isEmpty() ? null : new MemoryAccessor<>(brain, this.memory, IdF.create(value.get()));
+        }
+    }
+
+    record Registered<Value> (MemoryModuleType<Value> memory)
+            implements MemoryCondition<com.mojang.datafixers.kinds.OptionalBox.Mu, Value> {
+
+        @Override
+        public MemoryStatus condition() {
+            return MemoryStatus.REGISTERED;
+        }
+
+        @Override
+        public MemoryAccessor<com.mojang.datafixers.kinds.OptionalBox.Mu, Value> createAccessor(Brain<?> brain,
+                Optional<Value> value) {
+            return new MemoryAccessor<>(brain, this.memory, OptionalBox.create(value));
+        }
+    }
 }

@@ -5,6 +5,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -23,17 +26,17 @@ public class MemoryModuleType<U> {
     public static final MemoryModuleType<List<LivingEntity>> NEAREST_LIVING_ENTITIES = register("mobs");
     public static final MemoryModuleType<NearestVisibleLivingEntities> NEAREST_VISIBLE_LIVING_ENTITIES = register(
             "visible_mobs");
-    public static final MemoryModuleType<List<LivingEntity>> VISIBLE_VILLAGER_BABIES = register(
+    public static final MemoryModuleType<List<EntityLivingBase>> VISIBLE_VILLAGER_BABIES = register(
             "visible_villager_babies");
-    public static final MemoryModuleType<List<Player>> NEAREST_PLAYERS = register("nearest_players");
-    public static final MemoryModuleType<Player> NEAREST_VISIBLE_PLAYER = register("nearest_visible_player");
-    public static final MemoryModuleType<Player> NEAREST_VISIBLE_ATTACKABLE_PLAYER = register(
+    public static final MemoryModuleType<List<EntityPlayer>> NEAREST_PLAYERS = register("nearest_players");
+    public static final MemoryModuleType<EntityPlayer> NEAREST_VISIBLE_PLAYER = register("nearest_visible_player");
+    public static final MemoryModuleType<EntityPlayer> NEAREST_VISIBLE_ATTACKABLE_PLAYER = register(
             "nearest_visible_targetable_player");
-    public static final MemoryModuleType<List<Player>> NEAREST_VISIBLE_ATTACKABLE_PLAYERS = register(
+    public static final MemoryModuleType<List<EntityPlayer>> NEAREST_VISIBLE_ATTACKABLE_PLAYERS = register(
             "nearest_visible_targetable_players");
     public static final MemoryModuleType<WalkTarget> WALK_TARGET = register("walk_target");
     public static final MemoryModuleType<PositionTracker> LOOK_TARGET = register("look_target");
-    public static final MemoryModuleType<LivingEntity> ATTACK_TARGET = register("attack_target");
+    public static final MemoryModuleType<EntityLivingBase> ATTACK_TARGET = register("attack_target");
     public static final MemoryModuleType<Boolean> ATTACK_COOLING_DOWN = register("attack_cooling_down");
     public static final MemoryModuleType<LivingEntity> INTERACTION_TARGET = register("interaction_target");
     public static final MemoryModuleType<AgeableMob> BREED_TARGET = register("breed_target");

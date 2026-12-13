@@ -5,8 +5,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiPredicate;
 
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
-public abstract class Sensor<E extends EntityLivingBase> {
+import com.gtnewhorizon.gtnhlib.entity.ai.BrainHolder;
+import com.gtnewhorizon.gtnhlib.entity.ai.memory.MemoryModuleType;
+
+public abstract class Sensor<E extends EntityLivingBase & BrainHolder> {
 
     private static final int DEFAULT_SCAN_RATE = 20;
     private static final int DEFAULT_TARGETING_RANGE = 16;
@@ -35,7 +40,7 @@ public abstract class Sensor<E extends EntityLivingBase> {
         this.timeToTick = randomSource.nextInt(this.scanRate);
     }
 
-    public final void tick(ServerLevel level, E body) {
+    public final void tick(WorldServer level, E body) {
         if (--this.timeToTick <= 0L) {
             this.timeToTick = this.scanRate;
             this.updateTargetingConditionRanges(body);
@@ -53,28 +58,31 @@ public abstract class Sensor<E extends EntityLivingBase> {
         ATTACK_TARGET_CONDITIONS_IGNORE_INVISIBILITY_AND_LINE_OF_SIGHT.range(followRange);
     }
 
-    protected abstract void doTick(final ServerLevel level, final E body);
+    protected abstract void doTick(final WorldServer level, final E body);
 
     public abstract Set<MemoryModuleType<?>> requires();
 
-    public static boolean isEntityTargetable(ServerLevel level, LivingEntity body, LivingEntity entity) {
+    public static <E extends EntityLivingBase & BrainHolder> boolean isEntityTargetable(World level, E body,
+            EntityLivingBase entity) {
         return body.getBrain().isMemoryValue(MemoryModuleType.ATTACK_TARGET, entity)
                 ? TARGET_CONDITIONS_IGNORE_INVISIBILITY_TESTING.test(level, body, entity)
                 : TARGET_CONDITIONS.test(level, body, entity);
     }
 
-    public static boolean isEntityAttackable(ServerLevel level, LivingEntity body, LivingEntity target) {
+    public static <E extends EntityLivingBase & BrainHolder> boolean isEntityAttackable(WorldServer level, E body,
+            EntityLivingBase target) {
         return body.getBrain().isMemoryValue(MemoryModuleType.ATTACK_TARGET, target)
                 ? ATTACK_TARGET_CONDITIONS_IGNORE_INVISIBILITY_TESTING.test(level, body, target)
                 : ATTACK_TARGET_CONDITIONS.test(level, body, target);
     }
 
-    public static BiPredicate<ServerLevel, LivingEntity> wasEntityAttackableLastNTicks(LivingEntity body, int ticks) {
+    public static BiPredicate<WorldServer, EntityLivingBase> wasEntityAttackableLastNTicks(EntityLivingBase body,
+            int ticks) {
         return rememberPositives(ticks, (level, target) -> isEntityAttackable(level, body, target));
     }
 
-    public static boolean isEntityAttackableIgnoringLineOfSight(ServerLevel level, LivingEntity body,
-            LivingEntity target) {
+    public static <E extends EntityLivingBase & BrainHolder> boolean isEntityAttackableIgnoringLineOfSight(
+            EntityLivingBase level, E body, EntityLivingBase target) {
         return body.getBrain().isMemoryValue(MemoryModuleType.ATTACK_TARGET, target)
                 ? ATTACK_TARGET_CONDITIONS_IGNORE_INVISIBILITY_AND_LINE_OF_SIGHT.test(level, body, target)
                 : ATTACK_TARGET_CONDITIONS_IGNORE_LINE_OF_SIGHT.test(level, body, target);
